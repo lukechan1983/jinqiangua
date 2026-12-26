@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>金錢卦占卜</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Noto Serif TC","Songti TC",serif;color:#f3e2b3;background:#160b06;min-height:100vh;overflow-x:hidden}
+#bg{position:fixed;inset:0;background:url(assets/img/temple.jpg) center/cover no-repeat;filter:brightness(.55) saturate(1.05);z-index:-2}
+#bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,transparent 30%,rgba(10,4,2,.82) 100%)}
+header{text-align:center;padding:14px 10px 4px}
+.plaque{display:inline-block;background:linear-gradient(180deg,#3a1c0d,#241005);border:2px solid #c9962e;border-radius:10px;padding:8px 34px;box-shadow:0 4px 18px rgba(0,0,0,.7),inset 0 0 18px rgba(201,150,46,.25)}
+.plaque h1{margin:0;font-size:34px;letter-spacing:.35em;text-indent:.35em;color:#f0c75e;text-shadow:0 2px 6px #000}
+.sub{white-space:nowrap;margin-top:6px;font-size:14px;letter-spacing:.2em;color:#e8cf96;text-shadow:0 1px 4px #000}
+main{max-width:560px;margin:0 auto;padding:10px 14px 30px}
+#question{width:100%;padding:12px 14px;font-size:17px;font-family:inherit;color:#ffeec2;background:rgba(30,14,5,.78);border:1px solid #a97c26;border-radius:10px;outline:none;text-align:center}
+#question::placeholder{color:#c9a961}
+#stage{position:relative;height:min(100vw,470px);margin-top:12px;border-radius:16px;overflow:hidden;border:2px solid #8a5f1a;box-shadow:0 10px 34px rgba(0,0,0,.75);
+ background:#e9dec3 url(assets/img/fuxi.jpg) center/contain no-repeat}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 62%,transparent 55%,rgba(60,35,10,.20) 100%);pointer-events:none;z-index:1}
+#stage::after{content:"";position:absolute;inset:8px;border:2px solid rgba(138,95,26,.65);border-radius:10px;pointer-events:none;z-index:7}
+#hint{white-space:nowrap;position:absolute;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;font-size:16px;letter-spacing:.12em;color:#3d2408;background:rgba(246,238,214,.88);border:1px solid rgba(138,95,26,.55);border-radius:999px;padding:5px 16px;z-index:11;box-shadow:0 2px 8px rgba(60,35,10,.35)}
+.layer{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);pointer-events:none}
+/* 龜殼永遠在圖層最上面：shellGroup 高於錢幣(z6)與邊框，組內 shell 高於雙手 */
+#shellGroup{width:min(348px,94vw);height:min(300px,82vw);z-index:9;opacity:0}
+#shell{position:absolute;left:50%;top:50%;width:min(276px,74vw);transform:translate(-50%,-54%);z-index:10}
+.hand{position:absolute;top:64%;width:min(134px,36vw);z-index:2}
+#handL{left:-26px;transform:translateY(-30%) rotate(-24deg)}
+#handR{right:-26px;transform:translateY(-30%) rotate(24deg)}
+.coin{position:absolute;width:clamp(72px,26vw,126px);height:clamp(72px,26vw,126px);z-index:6;filter:drop-shadow(0 8px 9px rgba(0,0,0,.55));opacity:0}
+.coin img{width:100%;height:100%}
+#score:empty{display:none}
+#score{white-space:nowrap;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center;font-size:clamp(16px,4.6vw,21px);letter-spacing:.08em;color:#3d2408;background:rgba(246,238,214,.90);border:1px solid rgba(138,95,26,.55);border-radius:999px;padding:5px 18px;z-index:11;min-height:30px;box-shadow:0 2px 8px rgba(60,35,10,.35)}
+.controls{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:14px}
+.controls .row{display:flex;gap:10px;justify-content:center;width:100%}
+#throwBtn{min-width:min(280px,80vw)}
+button{font-family:inherit;font-size:19px;letter-spacing:.2em;text-indent:.2em;padding:13px 30px;border-radius:999px;border:2px solid #e9bd55;color:#3a1c05;background:linear-gradient(180deg,#f6d47c,#c9962e);box-shadow:0 5px 16px rgba(0,0,0,.6);cursor:pointer}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:rgba(30,14,5,.8);color:#f0c75e;border-color:#a97c26;font-size:15px;padding:11px 16px;letter-spacing:.08em;text-indent:.08em}
+#hexPanel{margin-top:16px;background:rgba(24,11,4,.86);border:1px solid #a97c26;border-radius:14px;padding:16px 18px;box-shadow:0 8px 26px rgba(0,0,0,.6)}
+#hexPanel h2{white-space:nowrap;margin:0 0 10px;font-size:19px;letter-spacing:.25em;color:#f0c75e;text-align:center}
+#lines{display:flex;flex-direction:column-reverse;gap:10px;min-height:168px;justify-content:flex-start}
+.lineRow{display:grid;grid-template-columns:3em minmax(110px,170px) 6.2em;column-gap:14px;align-items:center;justify-content:center;width:100%;font-size:15px;line-height:1.25;color:#e8cf96;white-space:nowrap}
+.lineRow .pos{text-align:right}
+.lineRow .val{text-align:left}
+.yao{display:flex;gap:10px;width:100%}
+.yao i{display:block;height:13px;background:linear-gradient(180deg,#f6d47c,#b9821f);border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.yao.yang i{flex:1}.yao.yin i{flex:1}
+@media (max-width:420px){.lineRow{grid-template-columns:2.7em minmax(96px,1fr) 5.6em;column-gap:10px;font-size:14px}}
+.lineRow.moving{color:#ffb3a0}.lineRow.moving .yao i{background:linear-gradient(180deg,#ff9d7a,#c33d1e)}
+.empty{white-space:nowrap;color:#a98a52;font-size:15px;letter-spacing:.15em;padding-top:56px;text-align:center}
+#result{display:none;margin-top:16px;background:linear-gradient(180deg,rgba(46,20,6,.95),rgba(24,11,4,.95));border:2px solid #c9962e;border-radius:14px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#result h2{white-space:nowrap;margin:0;text-align:center;font-size:30px;letter-spacing:.2em;color:#f0c75e}
+#result .meta{white-space:nowrap;overflow:hidden;text-align:center;color:#e8cf96;margin:6px 0 14px;font-size:15px;letter-spacing:.12em}
+#result h3{margin:16px 0 6px;font-size:17px;letter-spacing:.25em;color:#f0c75e}
+#result p{margin:0;line-height:1.85;font-size:16.5px;color:#f7ead0}
+#result .movingList{color:#ffb3a0}
+.note{margin-top:14px;text-align:center;font-size:13px;color:#b99c62;line-height:1.7}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<header>
+  <div class="plaque"><h1>金錢卦</h1></div>
+  <div class="sub">三枚銅錢 · 龜殼搖卦 · 六爻成卦</div>
+</header>
+<main>
+  <input id="question" maxlength="60" placeholder="心中默想所問之事，可寫下（選填）">
+  <div id="stage">
+    <div id="hint">靜心默想所問之事，按「起卦」開始</div>
+    <div id="shellGroup" class="layer">
+      <img id="handL" class="hand" src="assets/img/hand-left.png" alt="左手">
+      <img id="handR" class="hand" src="assets/img/hand-right.png" alt="右手">
+      <img id="shell" src="assets/img/turtle-shell.png" alt="龜殼">
+    </div>
+    <div id="coins"></div>
+    <div id="score"></div>
+  </div>
+  <div class="controls">
+    <div class="row"><button id="throwBtn">起 卦</button></div>
+    <div class="row">
+      <button id="muteBtn" class="ghost">音效：開</button>
+      <button id="bgmBtn" class="ghost">背景音樂：開</button>
+    </div>
+  </div>
+  <section id="hexPanel">
+    <h2>卦 象（由下而上）</h2>
+    <div id="lines"><div class="empty">尚未起卦</div></div>
+  </section>
+  <section id="result"></section>
+  <div class="note">正面（乾隆通寶）3 分、反面（龍紋）2 分；6 老陰、7 少陽、8 少陰、9 老陽，6 與 9 為動爻。<br>占卜結果僅供參考，重大決定請自行判斷。<br>背景音樂為原創合成中國風古典樂曲（流暢中速約 96 BPM，古箏流水琶音／二胡／笛子音色合成，無第三方版權音軌）。</div>
+  <audio id="bgm" src="assets/audio/bgm-guoyue.mp3" loop preload="auto"></audio>
+</main>
+<script src="assets/hexagrams.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const stage=$("stage"),hint=$("hint"),score=$("score"),btn=$("throwBtn");
+const shellGroup=$("shellGroup"),handL=$("handL"),handR=$("handR"),coinsBox=$("coins");
+let throws=[],busy=false,muted=false,audioCtx=null,bgmOn=true;
+const YAO_NAMES={6:"老陰",7:"少陽",8:"少陰",9:"老陽"};
+const POS_NAMES=["初爻","二爻","三爻","四爻","五爻","上爻"];
+
+// ---------- 音效（WebAudio 合成，無版權） ----------
+function ac(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended")audioCtx.resume(); return audioCtx; }
+function clink(vol=0.5,delay=0){
+  if(muted)return; const ctx=ac(),t=ctx.currentTime+delay;
+  [5230,7410,9870].forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=f*(0.94+Math.random()*0.12);
+    g.gain.setValueAtTime(vol/(i+2),t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.4);
+  });
+}
+function rattle(n=7){
+  if(muted)return; const ctx=ac();
+  for(let i=0;i<n;i++){
+    const t=ctx.currentTime+i*0.19+Math.random()*0.05;
+    const buf=ctx.createBuffer(1,ctx.sampleRate*0.07,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*(1-j/d.length);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=3800+Math.random()*1800;bp.Q.value=6;
+    const g=ctx.createGain();g.gain.value=0.5;
+    src.connect(bp).connect(g).connect(ctx.destination);src.start(t);
+    clink(0.16,i*0.19);
+  }
+}
+$("muteBtn").onclick=()=>{muted=!muted;$("muteBtn").textContent="音效："+(muted?"關":"開");};
+const bgm=$("bgm");bgm.volume=0.38;
+function ensureBgm(){if(bgmOn&&bgm.paused)bgm.play().catch(()=>{});}
+$("bgmBtn").onclick=()=>{bgmOn=!bgmOn;$("bgmBtn").textContent="背景音樂："+(bgmOn?"開":"關");if(bgmOn)ensureBgm();else bgm.pause();};
+document.addEventListener("pointerdown",ensureBgm,{once:true});
+
+
+// ---------- 文字欄位維持一行：放不下自動縮小字體 ----------
+function fitOneLine(el){
+  if(!el||!el.textContent.trim())return;
+  if(!el.dataset.baseSize)el.dataset.baseSize=(el===score?21:el===hint?16:parseFloat(getComputedStyle(el).fontSize));
+  let size=parseFloat(el.dataset.baseSize);
+  el.style.fontSize=size+"px";
+  const avail=(el===hint||el===score)?stage.clientWidth*0.92:el.parentElement.clientWidth-8;
+  let guard=60;
+  while(el.scrollWidth>avail&&size>10&&guard-->0){size-=0.5;el.style.fontSize=size+"px";}
+}
+function setHint(t){hint.textContent=t;fitOneLine(hint);}
+function setScore(t){score.textContent=t;fitOneLine(score);}
+function fitAllText(){[hint,score,document.querySelector(".sub"),document.querySelector("#hexPanel h2")].forEach(fitOneLine);
+  document.querySelectorAll("#result h2,#result .meta").forEach(fitOneLine);}
+window.addEventListener("resize",fitAllText);
+
+// ---------- 動畫輔助 ----------
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function anim(el,frames,opts){return el.animate(frames,Object.assign({fill:"forwards",easing:"ease-in-out"},opts)).finished.catch(()=>{});}
+function makeCoins(faces){
+  coinsBox.innerHTML="";
+  return faces.map(f=>{
+    const d=document.createElement("div");d.className="coin";
+    d.innerHTML='<img src="assets/img/coin-'+(f?"front":"back")+'.png" alt="'+(f?"正面":"反面")+'">';
+    coinsBox.appendChild(d);return d;
+  });
+}
+function landPos(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const coin=Math.min(126,Math.max(72,w*0.30));
+  const maxOff=Math.max(0,w/2-coin/2-16);           // coin edge stays inside stage
+  const off=Math.min(w*0.30,maxOff);
+  const baseY=h*0.10;
+  return [{x:-off,y:baseY-14,r:-14},{x:0,y:baseY+16,r:9},{x:off,y:baseY-18,r:22}];
+}
+function coinAt(el,x,y,scale,opacity,rot=0){
+  el.style.left="50%";el.style.top="50%";
+  el.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${rot}deg) scale(${scale})`;
+  el.style.opacity=opacity;
+}
+
+async function throwOnce(faces){
+  const coins=makeCoins(faces);
+  setScore("");
+  // 1) 手拿銅錢放入龜殼：錢幣由下方升起、縮小沒入殼中，雙手與龜殼淡入
+  setHint("將三枚銅錢放入龜殼……");
+  [shellGroup,handL,handR].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+  handL.style.opacity=1;handR.style.opacity=1;
+  shellGroup.style.opacity=0;
+  anim(shellGroup,[{opacity:0,transform:"translate(-50%,-44%) scale(.94)"},{opacity:1,transform:"translate(-50%,-50%) scale(1)"}],{duration:650});
+  coins.forEach((c,i)=>{
+    coinAt(c,(i-1)*86,190,0.72,0,(i-1)*10);
+    anim(c,[{opacity:0,transform:`translate(calc(-50% + ${(i-1)*86}px),calc(-50% + 190px)) scale(.72)`},
+            {opacity:1,offset:.35},
+            {opacity:0,transform:`translate(calc(-50% + ${(i-1)*16}px),calc(-50% - 6px)) scale(.3) rotate(${(i-1)*40}deg)`}],{duration:780,delay:i*110});
+  });
+  clink(0.3,0.55);clink(0.25,0.72);
+  await wait(1050);
+  // 2) 左右手各握龜殼左右邊，搖晃數次
+  setHint("雙手握殼，誠心搖卦……");
+  rattle(8);
+  await anim(shellGroup,[
+    {transform:"translate(-50%,-50%) rotate(0deg)"},
+    {transform:"translate(calc(-50% - 16px),calc(-50% - 8px)) rotate(-7deg)"},
+    {transform:"translate(calc(-50% + 16px),calc(-50% + 4px)) rotate(7deg)"},
+    {transform:"translate(calc(-50% - 15px),calc(-50% + 6px)) rotate(-6deg)"},
+    {transform:"translate(calc(-50% + 15px),calc(-50% - 7px)) rotate(6deg)"},
+    {transform:"translate(calc(-50% - 12px),calc(-50% - 4px)) rotate(-5deg)"},
+    {transform:"translate(calc(-50% + 12px),calc(-50% + 3px)) rotate(5deg)"},
+    {transform:"translate(-50%,-50%) rotate(0deg)"}],{duration:1650,easing:"ease-in-out"});
+  // 3) 左手鬆開退場，右手移到上方持殼，龜殼向左下方傾斜倒錢
+  setHint("起卦！");
+  anim(handL,[{opacity:1,transform:"translateY(-30%) rotate(-24deg)"},
+              {opacity:0,transform:"translate(-70px,-24%) rotate(-30deg)"}],{duration:620});
+  // 右手掌心一樣留在龜殼右邊持殼（不移至上方），隨整組傾斜向左下方倒錢；龜殼仍為最上層
+  anim(handR,[{transform:"translateY(-30%) rotate(24deg)"},
+              {transform:"translate(8px,-42%) rotate(14deg)"}],{duration:720});
+  // 整組上移右移並逆時針傾斜：殼口（左端）朝左下方
+  anim(shellGroup,[{transform:"translate(-50%,-50%) rotate(0deg)"},
+                   {transform:"translate(calc(-50% + 34px),calc(-50% - 52px)) rotate(-27deg)"}],{duration:720});
+  await wait(420);
+  const LAND=landPos();
+  coins.forEach((c,i)=>{
+    const p=LAND[i];
+    // 錢幣自傾斜龜殼左下端出口滑出，向左下方落下再散開至落點
+    anim(c,[{opacity:0,transform:`translate(calc(-50% - 96px),calc(-50% + 6px)) scale(.34) rotate(0deg)`},
+            {opacity:1,transform:`translate(calc(-50% - 122px),calc(-50% + 44px)) scale(.55) rotate(${-40-i*25}deg)`,offset:.3},
+            {opacity:1,transform:`translate(calc(-50% + ${p.x}px),calc(-50% + ${p.y-26}px)) scale(.92) rotate(${p.r*2.2}deg)`,offset:.72},
+            {opacity:1,transform:`translate(calc(-50% + ${p.x}px),calc(-50% + ${p.y}px)) scale(.94) rotate(${p.r}deg)`}],
+           {duration:680,delay:i*130,easing:"cubic-bezier(.3,.7,.4,1)"});
+    clink(0.55,0.42+i*0.13);clink(0.3,0.62+i*0.13);
+  });
+  await wait(1150);
+  // 4) 手與龜殼 fade out，錢幣 fade in 放大呈現於主畫面
+  setHint("");
+  anim(shellGroup,[{opacity:1},{opacity:0}],{duration:850});
+  coins.forEach((c,i)=>{
+    const p=LAND[i];
+    anim(c,[{transform:`translate(calc(-50% + ${p.x}px),calc(-50% + ${p.y}px)) scale(.94) rotate(${p.r}deg)`,opacity:1},
+            {transform:`translate(calc(-50% + ${p.x}px),calc(-50% + ${p.y-8}px)) scale(1.04) rotate(${p.r*0.5}deg)`,opacity:1}],
+           {duration:900,easing:"ease-out"});
+  });
+  await wait(950);
+  shellGroup.style.opacity=0;
+  handL.style.opacity=1;
+}
+
+function renderLines(){
+  const box=$("lines");box.innerHTML="";
+  if(!throws.length){box.innerHTML='<div class="empty">尚未起卦</div>';return;}
+  throws.forEach((t,i)=>{
+    const yang=(t.sum===7||t.sum===9),moving=(t.sum===6||t.sum===9);
+    const row=document.createElement("div");row.className="lineRow"+(moving?" moving":"");
+    row.innerHTML=`<span class="pos">${POS_NAMES[i]}</span><span class="yao ${yang?"yang":"yin"}">${yang?"<i></i>":"<i></i><i></i>"}</span><span class="val">${t.sum} ${YAO_NAMES[t.sum]}${moving?"（動）":""}</span>`;
+    box.appendChild(row);
+  });
+}
+
+function showResult(){
+  const lines=throws.map(t=>(t.sum===7||t.sum===9)?1:0);
+  const movingIdx=throws.map((t,i)=>(t.sum===6||t.sum===9)?i:-1).filter(i=>i>=0);
+  const ben=hexagramFromLines(lines);
+  const q=$("question").value.trim();
+  let html=`<h2>第${ben.num}卦 · ${ben.name}</h2>
+    <div class="meta">上${ben.upper}下${ben.lower}${q?"　|　所問："+q.replace(/</g,"&lt;"):""}</div>
+    <h3>卦 辭</h3><p>${ben.guaci}</p>
+    <h3>白話簡解</h3><p>${ben.plain}</p>`;
+  if(movingIdx.length){
+    const bianLines=lines.map((v,i)=>movingIdx.includes(i)?1-v:v);
+    const bian=hexagramFromLines(bianLines);
+    html+=`<h3>動 爻</h3><p class="movingList">${movingIdx.map(i=>POS_NAMES[i]+"（"+throws[i].sum+" "+YAO_NAMES[throws[i].sum]+"）").join("、")}</p>
+    <h3>變 卦</h3><p>第${bian.num}卦 · ${bian.name}（上${bian.upper}下${bian.lower}）</p>
+    <h3>變卦卦辭</h3><p>${bian.guaci}</p>
+    <h3>變卦簡解</h3><p>${bian.plain}</p>
+    <p style="margin-top:12px">本卦看現況，動爻看變化關鍵，變卦看事態發展方向。</p>`;
+  }else{
+    html+=`<h3>動 爻</h3><p>無動爻，卦象穩定，以本卦卦辭為斷。</p>`;
+  }
+  const r=$("result");r.innerHTML=html;r.style.display="block";
+  fitAllText();r.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+btn.onclick=async()=>{
+  if(busy)return;
+  if(throws.length>=6){ // 重新起卦
+    throws=[];renderLines();$("result").style.display="none";coinsBox.innerHTML="";setScore("");
+    setHint("靜心默想所問之事，按「起卦」開始");btn.textContent="起 卦";return;
+  }
+  busy=true;btn.disabled=true;ac();ensureBgm();
+  const faces=[0,1,2].map(()=>Math.random()<0.5?1:0); // 1=正面3分 0=反面2分
+  const sum=faces.reduce((a,f)=>a+(f?3:2),0);
+  await throwOnce(faces);
+  throws.push({faces,sum});renderLines();
+  setScore(`${POS_NAMES[throws.length-1]}：${faces.map(f=>f?"正":"反").join(" ")} ＝ ${sum} 分 · ${YAO_NAMES[sum]}${(sum===6||sum===9)?"（動爻）":""}`);
+  busy=false;btn.disabled=false;
+  if(throws.length<6){setHint(`已得 ${throws.length} 爻，繼續搖下一爻`);btn.textContent=`搖${POS_NAMES[throws.length]}`;}
+  else{setHint("六爻已成，卦象如下");btn.textContent="重新起卦";await wait(650);showResult();}
+};
+renderLines();fitAllText();
+</script>
+</body>
+</html>
