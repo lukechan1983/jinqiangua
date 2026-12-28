@@ -129,9 +129,36 @@ function rattle(n=7){
 }
 $("muteBtn").onclick=()=>{muted=!muted;$("muteBtn").textContent="音效："+(muted?"關":"開");};
 const bgm=$("bgm");bgm.volume=0.38;
-function ensureBgm(){if(bgmOn&&bgm.paused)bgm.play().catch(()=>{});}
-$("bgmBtn").onclick=()=>{bgmOn=!bgmOn;$("bgmBtn").textContent="背景音樂："+(bgmOn?"開":"關");if(bgmOn)ensureBgm();else bgm.pause();};
-document.addEventListener("pointerdown",ensureBgm,{once:true});
+// 背景音樂僅在前景使用時播放：切到背景（分頁隱藏／視窗失焦／App 退到背景）立即暫停，
+// 回到前景時才自動續播；使用者手動關閉時不續播。
+let bgmStarted=false,bgmPausedByBackground=false;
+function bgmForeground(){return document.visibilityState!=="hidden"&&!document.hidden;}
+function playBgm(){
+  if(!bgmOn||!bgm.paused)return;
+  bgmStarted=true;
+  const p=bgm.play();
+  if(p&&p.catch)p.catch(()=>{bgmPausedByBackground=true;});
+}
+function ensureBgm(){if(bgmForeground()){bgmPausedByBackground=false;playBgm();}}
+function pauseBgmForBackground(){
+  if(!bgm.paused){bgmPausedByBackground=true;bgm.pause();}
+  else if(bgmStarted&&bgmOn){bgmPausedByBackground=true;}
+  if(audioCtx&&audioCtx.state==="running")audioCtx.suspend().catch(()=>{});
+}
+function resumeBgmFromBackground(force){
+  if(!bgmOn||!bgmPausedByBackground)return;
+  if(!force&&!bgmForeground())return;
+  bgmPausedByBackground=false;playBgm();
+}
+window.__pauseBgmForBackground=pauseBgmForBackground;
+window.__resumeBgmFromBackground=()=>resumeBgmFromBackground(true);
+$("bgmBtn").onclick=()=>{bgmOn=!bgmOn;$("bgmBtn").textContent="背景音樂："+(bgmOn?"開":"關");if(bgmOn)ensureBgm();else{bgmPausedByBackground=false;bgm.pause();}};
+document.addEventListener("pointerdown",()=>{if(!bgmStarted||bgmPausedByBackground)ensureBgm();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseBgmForBackground();else resumeBgmFromBackground(false);});
+window.addEventListener("pagehide",pauseBgmForBackground);
+window.addEventListener("pageshow",()=>resumeBgmFromBackground(false));
+window.addEventListener("blur",pauseBgmForBackground);
+window.addEventListener("focus",()=>resumeBgmFromBackground(true));
 
 
 // ---------- 文字欄位維持一行：放不下自動縮小字體 ----------
